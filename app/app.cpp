@@ -169,18 +169,30 @@ void App::shutdown() {
 }
 
 void App::showLogin(const std::string& message) {
-    brls::Application::clear();
-    brls::Application::pushActivity(new LoginActivity(message), brls::TransitionAnimation::NONE);
+    // Deferred: clear() deletes every activity, including the one whose
+    // button handler or async callback is calling this.
+    brls::sync([message] {
+        brls::Application::clear();
+        brls::Application::pushActivity(new LoginActivity(message), brls::TransitionAnimation::NONE);
+    });
 }
 
 void App::showProfiles() {
-    brls::Application::clear();
-    brls::Application::pushActivity(new ProfilesActivity(), brls::TransitionAnimation::NONE);
+    // Deferred: clear() deletes every activity, including the one whose
+    // button handler or async callback is calling this.
+    brls::sync([] {
+        brls::Application::clear();
+        brls::Application::pushActivity(new ProfilesActivity(), brls::TransitionAnimation::NONE);
+    });
 }
 
 void App::showHome() {
-    brls::Application::clear();
-    brls::Application::pushActivity(new HomeActivity(), brls::TransitionAnimation::NONE);
+    // Deferred: clear() deletes every activity, including the one whose
+    // button handler or async callback is calling this.
+    brls::sync([] {
+        brls::Application::clear();
+        brls::Application::pushActivity(new HomeActivity(), brls::TransitionAnimation::NONE);
+    });
 }
 
 void App::start() {

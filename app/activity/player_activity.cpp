@@ -578,5 +578,11 @@ void PlayerActivity::exitPlayer(bool reachedEnd) {
     App::get().playbackPool().submit([st, pos, paused] {
         if (st->session) st->session->stop(pos, paused);
     });
-    brls::Application::popActivity(brls::TransitionAnimation::NONE);
+    // popActivity with NONE deletes this activity synchronously. Called from a
+    // button action or from inside mpv's event dispatch, that would free the
+    // view or the subscriber list still in use, so pop on the next frame.
+    auto alive = this->alive;
+    brls::sync([alive] {
+        if (*alive) brls::Application::popActivity(brls::TransitionAnimation::FADE);
+    });
 }

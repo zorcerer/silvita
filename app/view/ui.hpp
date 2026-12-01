@@ -10,8 +10,14 @@
 namespace ui {
 
 /// AppletFrame (header + button hint bar) whose content can be swapped.
-/// setContentView takes the header title from the new content view, which is
-/// empty for ours, so the title is applied again after every swap.
+/// AppletFrame whose single content view can be swapped.
+/// - The Back action dismisses contentViewStack.back(); an empty stack is
+///   undefined behavior (it crashed on the Vita), so the stack always holds
+///   exactly the current view.
+/// - The replaced view is detached but not freed by AppletFrame; free it here
+///   (deferred, so a callback of that view may still be running).
+/// - setContentView takes the header title from the new view, which is empty
+///   for ours, so the title is applied again.
 class Frame : public brls::AppletFrame {
 public:
     void setTitle(const std::string& t) {
@@ -19,7 +25,11 @@ public:
         brls::AppletFrame::setTitle(t);
     }
     void setContentView(brls::View* view) {
+        brls::View* old = contentView;
         brls::AppletFrame::setContentView(view);
+        contentViewStack.clear();
+        if (view) contentViewStack.push_back(view);
+        if (old && old != view) old->freeView();
         brls::AppletFrame::setTitle(title);
     }
 

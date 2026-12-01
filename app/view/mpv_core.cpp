@@ -67,6 +67,11 @@ void MPVCore::init() {
     mpv_set_option_string(mpv, "reset-on-next-file", "speed,pause");
     mpv_set_option_string(mpv, "vo", "libmpv");
     mpv_set_option_string(mpv, "audio-channels", "stereo");
+#ifdef SILVITA_VITA3K
+    // Vita3K here has no audio device; mpv's vita output then loops on a
+    // half-initialized mutex. Emulator builds only.
+    mpv_set_option_string(mpv, "ao", "null");
+#endif
     mpv_set_option_string(mpv, "vd-lavc-threads", "4");
     mpv_set_option_string(mpv, "fbo-format", "rgba8");
     // h264_vita (sceAvcdec) through mpv's hwdec wrapper selection, as Switchfin
