@@ -6,9 +6,10 @@ Silo's native `/api/v2` API only.
 
 Silvita is not made by or affiliated with Silo Media L.L.C.
 
-> **Status: untested on hardware.** The app builds and its Silo client layer
-> passes host tests, but it has not run on a Vita, a PSTV or Vita3K yet, and
-> no request has been sent to a real Silo server. See
+> **Status: untested on hardware.** The app builds, its Silo client layer
+> passes host tests, and in Vita3K it browses a live Silo server and gets the
+> expected direct-play and transcode decisions. Video decoding cannot run in
+> Vita3K, so playback itself is unverified until tested on a Vita. See
 > [docs/TEST_PLAN.md](docs/TEST_PLAN.md).
 
 ## Features (MVP)
@@ -98,6 +99,17 @@ Host tests of the Silo client layer (g++, Python 3; no Vita SDK):
 `tests/run.sh` validates the playback request bodies against silo-server's
 JSON Schemas; it expects a silo-server checkout at `refs/Silo-Server_silo-server`
 or `SILO_SCHEMA_DIR` pointing at `docs/design/schemas/playback-v3/v3`.
+
+UI checks in Vita3K (screens and server traffic only; Vita3K cannot decode
+video for this app):
+
+```sh
+docker build -t silvita-vita3k -f docker/vita3k.Dockerfile docker
+BUILD_DIR=build-vita3k CMAKE_EXTRA=-DSILVITA_VITA3K=ON ./tools/build-vita.sh
+# Vita3K Linux build unpacked in ~/code/vita3k/run, firmware installed with
+# Vita3K --firmware PSVUPDAT.PUP
+TITLE_ID=SLVT00099 VPK=build-vita3k/Silvita.vpk tools/vita3k-run.sh out "wait 40; shot home"
+```
 
 CI (`.github/workflows/build.yml`) runs the host tests and builds the VPK on
 every push, and attaches the VPK to a release for `v*` tags.

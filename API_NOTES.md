@@ -41,7 +41,14 @@ the Go registration line is given next to it.
      and the server only echoes it into route events
      (`internal/api/handlers/playback_v3.go:6676`). Silvita mints a UUID v4
      per plan it loads.
-4. The brief calls the Android class `PlaybackV2Api`; it exists
+4. The v2 envelope requires fields the bare v3 schemas leave optional
+   (OpenAPI request bodies, confirmed by 422s from a live server):
+   `attempted_plan_keys`, `position_seconds` and `selected_tracks` on every
+   replan, and `diagnostics` on every route event. `tests/run.sh` now checks
+   each body against the OpenAPI schema as well as the v3 schema.
+5. Image URLs: `poster_url` can be JSON `null` (unmatched items), not only
+   absent.
+6. The brief calls the Android class `PlaybackV2Api`; it exists
    (android: `shared/.../network/apiv2/PlaybackV2Api.kt`) and speaks playback
    protocol **v3** inside the `/api/v2` envelope. Both names are correct.
 
