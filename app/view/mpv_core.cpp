@@ -83,8 +83,13 @@ void MPVCore::init() {
     if (!CA_FILE.empty()) {
         std::string tls = "tls_verify=1,ca_file=" + CA_FILE;
         mpv_set_option_string(mpv, "stream-lavf-o", tls.c_str());
-        mpv_set_option_string(mpv, "demuxer-lavf-o", tls.c_str());
     }
+    // HLS: Silo answers 404 for a transcode segment it has not produced within
+    // 3-6 s (silo-server internal/playback/transcode.go maxSegmentWait), which
+    // happens while a hardware encoder warms up. FFmpeg's default is to skip a
+    // failed segment at once (seg_max_retry=0); retry instead, about 90 s in
+    // all. One connection at a time (no prefetch) suits the Vita.
+    mpv_set_option_string(mpv, "demuxer-lavf-o", "seg_max_retry=15,http_multiple=0");
     mpv_request_log_messages(mpv, VERBOSE ? "v" : "info");
 
     if (mpv_initialize(mpv) < 0) {
