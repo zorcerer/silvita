@@ -1,0 +1,86 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Silvita, a client for Silo.
+#pragma once
+
+#include <borealis.hpp>
+
+#include <functional>
+#include <string>
+
+namespace ui {
+
+/// AppletFrame (header + button hint bar) whose content can be swapped.
+class Frame : public brls::AppletFrame {
+public:
+    using brls::AppletFrame::setContentView;
+};
+
+inline NVGcolor color(const std::string& key) { return brls::Application::getTheme()[key]; }
+
+inline brls::Label* label(const std::string& text, float size = 20, bool wrap = false) {
+    auto* l = new brls::Label();
+    l->setText(text);
+    l->setFontSize(size);
+    l->setIsWrapping(wrap);
+    if (!wrap) l->setSingleLine(true);
+    return l;
+}
+
+inline brls::Label* dimLabel(const std::string& text, float size = 16, bool wrap = false) {
+    auto* l = label(text, size, wrap);
+    l->setTextColor(nvgRGB(170, 170, 170));  // theme text_disabled is too dim on dark
+    return l;
+}
+
+inline brls::Button* button(const std::string& text, std::function<void()> onClick, bool primary = false) {
+    auto* b = new brls::Button();
+    b->setText(text);
+    b->setStyle(primary ? &brls::BUTTONSTYLE_PRIMARY : &brls::BUTTONSTYLE_BORDERED);
+    b->setFontSize(18);
+    b->setMarginTop(8);
+    b->registerClickAction([onClick](brls::View*) {
+        onClick();
+        return true;
+    });
+    b->addGestureRecognizer(new brls::TapGestureRecognizer(b));
+    return b;
+}
+
+inline brls::Box* column(float padding = 0) {
+    auto* b = new brls::Box(brls::Axis::COLUMN);
+    if (padding > 0) b->setPadding(padding);
+    return b;
+}
+
+inline brls::Box* row(float padding = 0) {
+    auto* b = new brls::Box(brls::Axis::ROW);
+    if (padding > 0) b->setPadding(padding);
+    return b;
+}
+
+/// "1:02:03" or "2:03".
+inline std::string formatTime(double seconds) {
+    if (seconds < 0 || seconds != seconds) seconds = 0;
+    long s = (long)seconds;
+    char buf[32];
+    if (s >= 3600)
+        snprintf(buf, sizeof(buf), "%ld:%02ld:%02ld", s / 3600, (s / 60) % 60, s % 60);
+    else
+        snprintf(buf, sizeof(buf), "%ld:%02ld", s / 60, s % 60);
+    return buf;
+}
+
+/// Full-screen centered spinner plus message, used while a screen loads.
+inline brls::Box* loadingBox(const std::string& message) {
+    auto* b = column();
+    b->setGrow(1);
+    b->setJustifyContent(brls::JustifyContent::CENTER);
+    b->setAlignItems(brls::AlignItems::CENTER);
+    b->addView(new brls::ProgressSpinner());
+    auto* l = dimLabel(message, 18);
+    l->setMarginTop(16);
+    b->addView(l);
+    return b;
+}
+
+}  // namespace ui

@@ -15,6 +15,11 @@ struct HttpRequest {
     std::vector<std::pair<std::string, std::string>> headers;
     std::string body;
     long timeoutSeconds = 20;
+    /// API calls never follow redirects, so credentials cannot leak to another
+    /// origin (api-contract.md "Discovery"). Image downloads may.
+    bool followRedirects = false;
+    /// Abort responses larger than this (0 = no limit).
+    size_t maxBytes = 0;
 };
 
 enum class NetError {

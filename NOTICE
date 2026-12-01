@@ -19,8 +19,6 @@ borealis (https://github.com/dragonflylee/borealis, fork of
   https://github.com/natinusala/borealis)
   Copyright borealis contributors. Apache License 2.0. Git submodule.
 
-lunasvg (https://github.com/sammycage/lunasvg)
-  Copyright Samuel Ugochukwu. MIT License. Git submodule.
 
 nlohmann/json, fmt, nanovg, yoga, tinyxml2 (bundled inside borealis)
   MIT / zlib licenses, see library/borealis.
