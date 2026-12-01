@@ -29,7 +29,19 @@ the Go registration line is given next to it.
    client should be implementable from it alone
    (`playback-protocol-v3.md:13-15`). Handlers and the Android client were used
    only to confirm details.
-3. The brief calls the Android class `PlaybackV2Api`; it exists
+3. Two places where the v3 JSON Schemas and the v2 envelope disagree; Silvita
+   follows the v2 envelope and the Android client:
+   - `file_id` is an integer in `start-request.schema.json` but a string in
+     the OpenAPI `PlaybackStartBody`. Silvita sends the string the catalog
+     returned.
+   - `plan_attempt_id` is described as "server-minted" in
+     `replan-request.schema.json` (`opaque_plan_token`), but no decision
+     response carries it. The Android client mints a UUID per loaded plan
+     (android: `android-shared/.../player/PlaybackSessionManager.kt:998,1078`),
+     and the server only echoes it into route events
+     (`internal/api/handlers/playback_v3.go:6676`). Silvita mints a UUID v4
+     per plan it loads.
+4. The brief calls the Android class `PlaybackV2Api`; it exists
    (android: `shared/.../network/apiv2/PlaybackV2Api.kt`) and speaks playback
    protocol **v3** inside the `/api/v2` envelope. Both names are correct.
 
