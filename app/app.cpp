@@ -5,6 +5,7 @@
 #include <sys/stat.h>
 
 #include <cstdio>
+#include <cstring>
 #include <fstream>
 #include <sstream>
 
@@ -122,8 +123,19 @@ void App::init() {
 #ifdef __PSV__
     deviceProfile.pstv = sceKernelIsPSVitaTV() != 0;
     SceKernelSystemSwVersion sw;
+    memset(&sw, 0, sizeof(sw));
     sw.size = sizeof(sw);
-    if (sceKernelGetSystemSwVersion(&sw) == 0) deviceProfile.osVersion = sw.versionString;
+    if (sceKernelGetSystemSwVersion(&sw) == 0) {
+        // Keep printable ASCII only: emulators may leave the buffer untouched.
+        for (size_t i = 0; i < sizeof(sw.versionString) && sw.versionString[i]; ++i) {
+            char c = sw.versionString[i];
+            if (c < 0x20 || c > 0x7e) {
+                deviceProfile.osVersion.clear();
+                break;
+            }
+            deviceProfile.osVersion += c;
+        }
+    }
 #endif
     deviceProfile.model = deviceProfile.pstv ? "PlayStation TV" : "PS Vita";
     deviceProfile.appVersion = APP_VERSION;

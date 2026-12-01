@@ -153,7 +153,9 @@ HttpResponse Client::send(const std::string& method, const std::string& url, con
     }
     if (body) {
         req.headers.emplace_back("Content-Type", "application/json");
-        req.body = body->dump();
+        // Replace invalid UTF-8 instead of throwing: one bad byte in a device
+        // string must not abort a request.
+        req.body = body->dump(-1, ' ', false, json::error_handler_t::replace);
     }
     return transport.send(req);
 }

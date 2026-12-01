@@ -32,6 +32,16 @@ endif ()
 
 add_subdirectory(${BOREALIS_LIBRARY} borealis)
 
+# Emulator-only build: Vita3K does not render borealis's stencil-cut focus
+# shadow (a rect with a rounded hole), which hides focused items. Use
+# borealis's plain border instead. Never set for release VPKs.
+option(SILVITA_VITA3K "Build for UI checks in Vita3K" OFF)
+if (SILVITA_VITA3K)
+    target_compile_definitions(borealis PRIVATE SIMPLE_HIGHLIGHT)
+    set(SILVITA_APP_DEFS SILVITA_VITA3K)
+    set(VITA_TITLEID "SLVT00099")
+endif ()
+
 find_package(PkgConfig REQUIRED)
 pkg_search_module(MPV REQUIRED mpv)
 pkg_search_module(LIBWEBP REQUIRED libwebp)
@@ -42,7 +52,7 @@ program_target(${PROJECT_NAME} "${APP_SRC}")
 target_include_directories(${PROJECT_NAME} PRIVATE app ${MPV_INCLUDE_DIRS} ${LIBWEBP_INCLUDE_DIRS})
 target_link_directories(${PROJECT_NAME} PRIVATE ${MPV_LIBRARY_DIRS} ${LIBWEBP_LIBRARY_DIRS})
 target_compile_options(${PROJECT_NAME} PRIVATE -Wall -Wno-unused-parameter -ffunction-sections -fdata-sections)
-target_compile_definitions(${PROJECT_NAME} PRIVATE APP_VERSION="${APP_VERSION}")
+target_compile_definitions(${PROJECT_NAME} PRIVATE APP_VERSION="${APP_VERSION}" ${SILVITA_APP_DEFS})
 target_link_libraries(${PROJECT_NAME} PRIVATE
     borealis
     ${MPV_STATIC_LIBRARIES}

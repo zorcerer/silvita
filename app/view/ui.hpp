@@ -10,9 +10,21 @@
 namespace ui {
 
 /// AppletFrame (header + button hint bar) whose content can be swapped.
+/// setContentView takes the header title from the new content view, which is
+/// empty for ours, so the title is applied again after every swap.
 class Frame : public brls::AppletFrame {
 public:
-    using brls::AppletFrame::setContentView;
+    void setTitle(const std::string& t) {
+        title = t;
+        brls::AppletFrame::setTitle(t);
+    }
+    void setContentView(brls::View* view) {
+        brls::AppletFrame::setContentView(view);
+        brls::AppletFrame::setTitle(title);
+    }
+
+private:
+    std::string title;
 };
 
 inline NVGcolor color(const std::string& key) { return brls::Application::getTheme()[key]; }
@@ -38,6 +50,9 @@ inline brls::Button* button(const std::string& text, std::function<void()> onCli
     b->setStyle(primary ? &brls::BUTTONSTYLE_PRIMARY : &brls::BUTTONSTYLE_BORDERED);
     b->setFontSize(18);
     b->setMarginTop(8);
+#ifdef SILVITA_VITA3K
+    b->setShadowVisibility(false);  // see CMakeLists.txt SILVITA_VITA3K
+#endif
     b->registerClickAction([onClick](brls::View*) {
         onClick();
         return true;

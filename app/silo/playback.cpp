@@ -100,7 +100,10 @@ json buildPlaybackContext(const DeviceProfile& d) {
                 {"display", {{"hdr_evidence", "exact"}, {"hdr_types", sdrHdr()}}}}},
         {"deliveries",
             {{"original_http", delivery({"mp4", "m4v", "mov"}, json::array())},
-                {"hls", delivery({"mpegts", "mp4"}, {"hls_copy_mpegts_v1"})}}},
+                // For the hls class, containers names the stream type ("hls"), not the
+        // segment format (server plan_v3.go containerHLSV3; Android sends the
+        // same pair). hls_copy_mpegts_v1 picks MPEG-TS segments for remuxes.
+        {"hls", delivery({"m3u8", "hls"}, {"hls_copy_mpegts_v1"})}}},
     };
 }
 
@@ -246,7 +249,8 @@ Decision PlaybackSession::start(const std::string& fileId, std::optional<double>
     } else {
         json ev = {{"protocol_version", 3}, {"installation_id", installationId}, {"event_id", uuid4()},
             {"playback_attempt_id", playbackAttemptId}, {"event", "terminal"},
-            {"output_context_id", device.pstv ? "hdmi" : "lcd"}};
+            {"output_context_id", device.pstv ? "hdmi" : "lcd"},
+            {"diagnostics", json::object()}};  // required by the v2 envelope
         client.routeEvent(ev);
     }
     return d;
@@ -300,10 +304,12 @@ json PlaybackSession::replanBase(const std::string& operation, double sourcePosi
         {"client_capabilities", buildClientCapabilities()},
         {"client_playback_context", buildPlaybackContext(device)},
     };
+    // The v2 envelope requires both on every replan (OpenAPI replanPlayback).
+    body["attempted_plan_keys"] = attemptedKeys;
     json selected = json::object();
     if (current.audio.valid()) selected["audio"] = trackJson(current.audio);
     if (current.subtitle.valid()) selected["subtitle"] = trackJson(current.subtitle);
-    if (!selected.empty()) body["selected_tracks"] = selected;
+    body["selected_tracks"] = selected;
     return body;
 }
 
@@ -340,7 +346,6 @@ Decision PlaybackSession::replanFailure(const std::string& classification, doubl
     }
     event("plan_failed", classification);
     json body = replanBase("failure_recovery", sourcePosition(playerPosition));
-    body["attempted_plan_keys"] = attemptedKeys;
     json failure = {{"classification", classification.substr(0, 64)}};
     if (!message.empty()) failure["message"] = message.substr(0, 512);
     body["failure"] = failure;
@@ -379,7 +384,7 @@ void PlaybackSession::event(const std::string& name, const std::string& classifi
     if (playbackAttemptId.empty()) return;
     json ev = {{"protocol_version", 3}, {"installation_id", installationId}, {"event_id", uuid4()},
         {"playback_attempt_id", playbackAttemptId}, {"event", name},
-        {"output_context_id", device.pstv ? "hdmi" : "lcd"}};
+        {"output_context_id", device.pstv ? "hdmi" : "lcd"}, {"diagnostics", json::object()}};
     if (!current.sessionId.empty()) {
         ev["session_id"] = current.sessionId;
         ev["plan_id"] = current.planId;

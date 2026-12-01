@@ -367,6 +367,7 @@ static void testPlaybackFlow() {
 
     CHECK(s.progress(10.0, false) == PlaybackSession::ProgressResult::Ok);
     json p1 = json::parse(f.t.last("/progress").body);
+    dumpJson("progress_request", p1);
     CHECK(p1["sequence"] == 1);
     CHECK(p1["position"].get<double>() == 10.0 + d.plan.timelineOffsetSeconds);
     CHECK(s.progress(20.0, true) == PlaybackSession::ProgressResult::Ok);
@@ -386,6 +387,10 @@ static void testPlaybackFlow() {
     CHECK(trackBody["operation"] == "track_change");
     CHECK(!trackBody["selected_tracks"].contains("subtitle"));  // off
     dumpJson("replan_track_request", trackBody);
+    s.replanQuality("720p", 32.0);
+    json qualityBody = json::parse(f.t.last("/replan").body);
+    CHECK(qualityBody["operation"] == "quality_change" && qualityBody["quality_preference"] == "720p");
+    dumpJson("replan_quality_request", qualityBody);
 
     CHECK(s.progress(30.0, false) == PlaybackSession::ProgressResult::SessionGone);
     CHECK(s.progress(31.0, false) == PlaybackSession::ProgressResult::SessionEnded);
@@ -395,7 +400,10 @@ static void testPlaybackFlow() {
     CHECK(f.t.count("/playback/" + d.plan.sessionId) >= 1);
     size_t deletes = 0;
     for (auto& q : f.t.log)
-        if (q.method == "DELETE") ++deletes;
+        if (q.method == "DELETE") {
+            ++deletes;
+            dumpJson("stop_request", json::parse(q.body));
+        }
     CHECK(deletes == 1);
 
     // Route events must validate too.

@@ -72,6 +72,7 @@ PlayerActivity::~PlayerActivity() {
     progressTimer.stop();
     if (seekDelay) brls::cancelDelay(seekDelay);
     if (osdDelay) brls::cancelDelay(osdDelay);
+    if (firstFrameWatchdog) brls::cancelDelay(firstFrameWatchdog);
     MPVCore::instance().getEvent()->unsubscribe(mpvSubscription);
     brls::Application::getPlatform()->disableScreenDimming(false);
 }
@@ -223,6 +224,14 @@ void PlayerActivity::startAttempt(std::optional<double> startPosition) {
                 }
                 setStatus(errorText(err) + "\n\nPress  to go back.", false);
             });
+        } catch (const std::exception& e) {
+            // The pool swallows exceptions; without this the screen waits forever.
+            std::string msg = e.what();
+            brls::sync([this, alive, msg] {
+                if (!*alive) return;
+                replanning = false;
+                setStatus("Playback could not start: " + msg + "\n\nPress  to go back.", false);
+            });
         }
     });
 }
@@ -230,6 +239,7 @@ void PlayerActivity::startAttempt(std::optional<double> startPosition) {
 void PlayerActivity::showDecision(const silo::Decision& d, double) {
     replanning = false;
     if (!d.playable) {
+        brls::Logger::warning("terminal decision: {} {}", d.terminalReason, d.terminalMessage);
         std::string text = "This video cannot be played on this device.";
         if (!d.terminalMessage.empty()) text += "\n" + d.terminalMessage;
         if (!d.terminalReason.empty()) text += "\n(" + d.terminalReason + ")";
@@ -248,8 +258,22 @@ void PlayerActivity::loadPlan(const silo::Plan& plan, double playerStart) {
     infoLabel->setText(route);
     std::string opts;
     if (playerStart > 0.5) opts = "start=" + std::to_string(playerStart);
+    brls::Logger::info("plan {} delivery={} container={} quality={} start={:.1f} offset={:.1f} seekable={}",
+        plan.planId, plan.delivery, plan.streamContainer, plan.activeQuality, playerStart,
+        plan.timelineOffsetSeconds, plan.canSeekAnywhere);
     MPVCore::instance().load(plan.streamUrl, opts);
     showOsd(true);
+
+    // A decoder that rejects the stream can leave mpv retrying without ending
+    // the file. No first frame in 45 s counts as a failed route (the protocol
+    // keeps the session for 90 s after a plan, playback-protocol-v3.md 2.5).
+    if (firstFrameWatchdog) brls::cancelDelay(firstFrameWatchdog);
+    auto alive = this->alive;
+    firstFrameWatchdog = brls::delay(45000, [this, alive] {
+        if (!*alive) return;
+        firstFrameWatchdog = 0;
+        if (!firstFrameReported && !replanning && !exiting) replanAfterFailure("first_frame_timeout");
+    });
 }
 
 void PlayerActivity::onMpvEvent(MpvEvent e) {
@@ -261,6 +285,8 @@ void PlayerActivity::onMpvEvent(MpvEvent e) {
         setStatus("", false);
         if (!firstFrameReported) {
             firstFrameReported = true;
+            if (firstFrameWatchdog) brls::cancelDelay(firstFrameWatchdog);
+            firstFrameWatchdog = 0;
             auto st = state;
             App::get().playbackPool().submit([st] {
                 if (st->session) st->session->event("first_frame");
@@ -318,7 +344,12 @@ void PlayerActivity::sendProgress() {
     auto alive = this->alive;
     App::get().playbackPool().submit([this, st, alive, pos, paused] {
         if (!st->session) return;
-        auto r = st->session->progress(pos, paused);
+        silo::PlaybackSession::ProgressResult r;
+        try {
+            r = st->session->progress(pos, paused);
+        } catch (const std::exception&) {
+            return;  // a missed heartbeat is retried by the next tick
+        }
         if (r == silo::PlaybackSession::ProgressResult::Ok || r == silo::PlaybackSession::ProgressResult::Error) return;
         double source = st->session->sourcePosition(pos);
         brls::sync([this, alive, r, source] {
@@ -367,10 +398,13 @@ void PlayerActivity::applySeek() {
     runReplan([target](silo::PlaybackSession& s, double) { return s.replanSeek(target); }, "Seeking...");
 }
 
-void PlayerActivity::replanAfterFailure() {
+void PlayerActivity::replanAfterFailure(const std::string& reason) {
     if (replanning || exiting || !state->session) return;
     std::string err = MPVCore::instance().lastError();
-    std::string classification = state->plan.delivery == "original_http" ? "direct_play_failed" : "playback_failed";
+    std::string classification = !reason.empty() ? reason
+                                 : state->plan.delivery == "original_http" ? "direct_play_failed"
+                                                                           : "playback_failed";
+    brls::Logger::warning("route failed ({}): {}", classification, err);
     runReplan(
         [classification, err](silo::PlaybackSession& s, double pos) {
             return s.replanFailure(classification, pos, err);
@@ -406,6 +440,14 @@ void PlayerActivity::runReplan(std::function<silo::Decision(silo::PlaybackSessio
                 } else {
                     setStatus(errorText(err) + "\n\nPress  to go back.", false);
                 }
+            });
+        } catch (const std::exception& e) {
+            // The pool swallows exceptions; without this the screen waits forever.
+            std::string msg = e.what();
+            brls::sync([this, alive, msg] {
+                if (!*alive) return;
+                replanning = false;
+                setStatus("Playback failed: " + msg + "\n\nPress  to go back.", false);
             });
         }
     });

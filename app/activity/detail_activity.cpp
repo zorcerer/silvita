@@ -137,7 +137,9 @@ void DetailActivity::show(const silo::ItemDetail& d) {
             });
             actions->addView(versionButton);
         } else if (!d.versions.empty()) {
-            actions->addView(ui::dimLabel(versionLabel(d.versions.front()), 14));
+            auto* v = ui::dimLabel(versionLabel(d.versions.front()), 14);
+            v->setMarginTop(14);
+            actions->addView(v);
         }
     }
 

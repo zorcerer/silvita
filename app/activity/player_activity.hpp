@@ -29,7 +29,7 @@ private:
     void sendProgress();
     void requestSeek(double deltaSeconds);
     void applySeek();
-    void replanAfterFailure();
+    void replanAfterFailure(const std::string& classification = "");
     void openMenu();
     void openAudioMenu();
     void openSubtitleMenu();
@@ -60,6 +60,7 @@ private:
     brls::RepeatingTimer progressTimer;
     size_t seekDelay = 0;
     size_t osdDelay = 0;
+    size_t firstFrameWatchdog = 0;
     double pendingSeekTarget = -1;  // source seconds
     bool replanning = false;
     bool exiting = false;

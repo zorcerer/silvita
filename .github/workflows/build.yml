@@ -24,9 +24,14 @@ jobs:
           repository: Silo-Server/silo-server
           ref: a292b73f7e1c41de05daf660efd89fee2c1662e5
           path: silo-server
-          sparse-checkout: docs/design/schemas/playback-v3
+          sparse-checkout: |
+            docs/design/schemas/playback-v3
+            contracts/api/v2
       - run: pip install jsonschema
-      - run: SILO_SCHEMA_DIR=$GITHUB_WORKSPACE/silo-server/docs/design/schemas/playback-v3/v3 ./tests/run.sh
+      - run: ./tests/run.sh
+        env:
+          SILO_SCHEMA_DIR: ${{ github.workspace }}/silo-server/docs/design/schemas/playback-v3/v3
+          SILO_OPENAPI: ${{ github.workspace }}/silo-server/contracts/api/v2/openapi.json
 
   vita:
     runs-on: ubuntu-24.04
