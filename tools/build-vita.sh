@@ -11,7 +11,8 @@ docker run --rm -v "$ROOT:/src" -w /src \
   -e BUILD_DIR="$BUILD_DIR" -e CMAKE_EXTRA="${CMAKE_EXTRA:-}" -e BUILD_TYPE="${BUILD_TYPE:-Release}" \
   -e OWNER="$(id -u):$(id -g)" "$IMAGE" bash -euc '
   for p in mbedtls curl ffmpeg mpv; do
-    vdpm pacman --noconfirm -U scripts/vita/$p/*.pkg.tar.xz >/dev/null
+    # Newest package only; older pkgrels stay in the folder after a rebuild.
+    vdpm pacman --noconfirm -U "$(ls -t scripts/vita/$p/*.pkg.tar.xz | head -1)" >/dev/null
   done
   vdpm libwebp >/dev/null
   cmake -B "$BUILD_DIR" -G Ninja -DPLATFORM_PSV=ON -DUSE_GXM=ON -DUSE_VITA_SHARK=OFF \

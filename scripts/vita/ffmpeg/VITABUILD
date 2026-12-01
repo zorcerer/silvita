@@ -1,6 +1,6 @@
 pkgname=ffmpeg
 pkgver=n6.0
-pkgrel=100
+pkgrel=101
 url="https://ffmpeg.org/"
 source=("${pkgname}-${pkgver}.tar.gz::https://github.com/FFmpeg/FFmpeg/archive/${pkgver}.tar.gz" "ffmpeg.patch")
 sha256sums=('SKIP' 'SKIP')
@@ -9,6 +9,13 @@ depends=('mbedtls' 'libass')
 prepare() {
   cd FFmpeg-${pkgver}
   patch --strip=1 --input=${srcdir}/ffmpeg.patch
+  # Silvita: mbedTLS 3.6 refuses to verify a certificate without a hostname
+  # (MBEDTLS_ERR_SSL_CERTIFICATE_VERIFICATION_WITHOUT_HOSTNAME), and FFmpeg 6.0
+  # skips mbedtls_ssl_set_hostname for numeric hosts, so https://<IP> streams
+  # failed. Always pass the host; mbedTLS matches IP addresses against the
+  # certificate's IP SANs.
+  sed -i 's/if (!shr->listen \&\& !shr->numerichost) {/if (!shr->listen) {/' libavformat/tls_mbedtls.c
+  grep -q 'if (!shr->listen) {' libavformat/tls_mbedtls.c
 }
 
 build() {
