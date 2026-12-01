@@ -63,10 +63,11 @@ the server really answers on (use `https://` if your proxy redirects
 
 ## Limitations
 
-- Video decode is hardware H.264 only, up to 1280x720 at 30 fps and 8 Mb/s.
+- Video decode is hardware H.264 only, up to 854x480 at 30 fps and 4 Mb/s
+  (720p dropped frames on a Vita).
   Everything else (HEVC, 1080p and 4K, HDR, high bitrates, surround audio)
   is transcoded or converted by the server, so the server needs transcoding
-  enabled. Starting values; to be tuned on hardware.
+  enabled.
 - Audio is stereo AAC or MP3; the server downmixes surround tracks.
 - Subtitles: text (SRT/WebVTT) as sidecars; image subtitles (PGS, VobSub)
   are burned in by a transcode. ASS styling is not kept.

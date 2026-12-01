@@ -60,6 +60,9 @@ double clampPosition(double s) {
 
 }  // namespace
 
+// 480p ceiling: on a PS Vita, 720p H.264 decoded unevenly and dropped frames
+// (hardware test, 2026-12-01); the screen is 960x544. The server maps "480p"
+// to 854x480 (silo-server capabilities_v3.go dimensionsFromResolutionV3).
 json buildClientCapabilities() {
     return {
         {"video_evidence", "exact"},
@@ -68,7 +71,7 @@ json buildClientCapabilities() {
         {"codecs_video_hardware", {"h264"}},
         {"codecs_audio", {"aac", "mp3"}},
         {"containers", {"mp4", "m4v", "mov", "mpegts"}},
-        {"max_resolution", "720p"},
+        {"max_resolution", "480p"},
         {"hdr", false},
         {"hdr_details", sdrHdr()},
         {"video_decode",
@@ -78,10 +81,10 @@ json buildClientCapabilities() {
                 {"profiles", {"baseline", "main", "high"}},
                 {"levels", {41}},
                 {"bit_depths", {8}},
-                {"max_width", 1280},
-                {"max_height", 720},
+                {"max_width", 854},
+                {"max_height", 480},
                 {"max_frame_rate", 30},
-                {"max_bitrate_kbps", 8000},
+                {"max_bitrate_kbps", 4000},
                 {"hardware", true},
             }}},
     };
