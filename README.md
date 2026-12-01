@@ -118,9 +118,6 @@ TITLE_ID=SLVT00099 VPK=build-vita3k/Silvita.vpk tools/vita3k-run.sh out "wait 40
 The runner expects a Vita3K Linux build in `~/code/vita3k/run` with the
 firmware installed (`Vita3K --firmware PSVUPDAT.PUP`).
 
-CI (`.github/workflows/build.yml`) runs the host tests and builds the VPK on
-every push, and attaches the VPK to a release for `v*` tags.
-
 ## Abnormalities
 
 For anyone else building a Silo client for unusual hardware:
