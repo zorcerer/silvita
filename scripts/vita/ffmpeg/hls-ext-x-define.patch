@@ -1,0 +1,97 @@
+--- a/libavformat/hls.c	2026-12-01 14:43:31.069874202 +0100
++++ b/libavformat/hls.c	2026-12-01 14:43:31.077874223 +0100
+@@ -724,6 +724,44 @@
+     return ret;
+ }
+ 
++/*
++ * Silvita: HLS variable substitution (EXT-X-DEFINE NAME/VALUE, RFC 8216bis
++ * section 4.3). Silo puts a playlist's long signed query into one variable
++ * and references it as {$silo_query} on every segment URI once that saves
++ * 64 KiB; without this FFmpeg requested the literal reference.
++ */
++static int hls_substitute_vars(AVDictionary *vars, const char *in, char *out, size_t out_size)
++{
++    size_t o = 0;
++    while (*in) {
++        const char *end;
++        if (in[0] == '{' && in[1] == '$' && (end = strchr(in + 2, '}'))) {
++            char name[256];
++            size_t n = end - (in + 2);
++            AVDictionaryEntry *e = NULL;
++            if (n < sizeof(name)) {
++                memcpy(name, in + 2, n);
++                name[n] = 0;
++                e = av_dict_get(vars, name, NULL, AV_DICT_MATCH_CASE);
++            }
++            if (e) {
++                size_t l = strlen(e->value);
++                if (o + l >= out_size)
++                    return AVERROR(ENOSPC);
++                memcpy(out + o, e->value, l);
++                o += l;
++                in = end + 1;
++                continue;
++            }
++        }
++        if (o + 1 >= out_size)
++            return AVERROR(ENOSPC);
++        out[o++] = *in++;
++    }
++    out[o] = 0;
++    return 0;
++}
++
+ static int parse_playlist(HLSContext *c, const char *url,
+                           struct playlist *pls, AVIOContext *in)
+ {
+@@ -746,6 +784,7 @@
+     struct segment **prev_segments = NULL;
+     int prev_n_segments = 0;
+     int64_t prev_start_seq_no = -1;
++    AVDictionary *vars = NULL;
+ 
+     if (is_http && !in && c->http_persistent && c->playlist_pb) {
+         in = c->playlist_pb;
+@@ -800,6 +839,33 @@
+     }
+     while (!avio_feof(in)) {
+         ff_get_chomp_line(in, line, sizeof(line));
++        if (av_strstart(line, "#EXT-X-DEFINE:", &ptr)) {
++            char name[256] = "";
++            const char *p, *value = NULL;
++            size_t n = 0;
++            if ((p = strstr(ptr, "NAME=\"")) && (n = strcspn(p + 6, "\"")) < sizeof(name)) {
++                memcpy(name, p + 6, n);
++                name[n] = 0;
++            }
++            if ((p = strstr(ptr, "VALUE=\""))) {
++                char *v = av_strndup(p + 7, strcspn(p + 7, "\""));
++                if (name[0] && v)
++                    av_dict_set(&vars, name, v, 0);
++                av_free(v);
++                value = p;
++            }
++            if (!name[0] || !value)
++                av_log(c->ctx, AV_LOG_WARNING, "Unsupported EXT-X-DEFINE: %s\n", ptr);
++            continue;
++        }
++        if (vars && strstr(line, "{$")) {
++            if (hls_substitute_vars(vars, line, tmp_str, sizeof(tmp_str)) < 0) {
++                av_log(c->ctx, AV_LOG_ERROR, "HLS variable substitution exceeds %d bytes\n", MAX_URL_SIZE);
++                ret = AVERROR_INVALIDDATA;
++                goto fail;
++            }
++            av_strlcpy(line, tmp_str, sizeof(line));
++        }
+         if (av_strstart(line, "#EXT-X-STREAM-INF:", &ptr)) {
+             is_variant = 1;
+             memset(&variant_info, 0, sizeof(variant_info));
+@@ -1029,6 +1095,7 @@
+         pls->last_load_time = av_gettime_relative();
+ 
+ fail:
++    av_dict_free(&vars);
+     av_free(new_url);
+     if (close_in)
+         ff_format_io_close(c->ctx, &in);

@@ -257,6 +257,14 @@ Key plan fields:
 | `selected_tracks`, `subtitle` (`mode`, `artifact.url`, `inventory[]`) | Current tracks and the subtitle menu |
 | `available_qualities[]`, `active_quality` | Quality menu (`quality_change` replan) |
 
+HLS playlists the server builds itself (encoded transcodes, copy-remux
+keyframe playlists, subtitle renditions) carry the signed query once through
+**`EXT-X-DEFINE` variable substitution** for every client once that saves
+64 KiB (`internal/playback/manifest_variables.go`,
+`minManifestQuerySubstitutionSavings`), i.e. on any title longer than a few
+minutes. The player must support `EXT-X-DEFINE`; Silvita patches FFmpeg 6.0 for
+it (`scripts/vita/ffmpeg/hls-ext-x-define.patch`).
+
 Effective segment containers: an encoded transcode is **MPEG-TS** segments;
 a copy remux is fMP4, or MPEG-TS when the client lists `hls_copy_mpegts_v1`
 in `deliveries.hls.features` (`internal/playback/transcode.go:1156-1170`,

@@ -1,14 +1,17 @@
 pkgname=ffmpeg
 pkgver=n6.0
-pkgrel=101
+pkgrel=102
 url="https://ffmpeg.org/"
-source=("${pkgname}-${pkgver}.tar.gz::https://github.com/FFmpeg/FFmpeg/archive/${pkgver}.tar.gz" "ffmpeg.patch")
-sha256sums=('SKIP' 'SKIP')
+source=("${pkgname}-${pkgver}.tar.gz::https://github.com/FFmpeg/FFmpeg/archive/${pkgver}.tar.gz" "ffmpeg.patch" "hls-ext-x-define.patch")
+sha256sums=('SKIP' 'SKIP' 'SKIP')
 depends=('mbedtls' 'libass')
 
 prepare() {
   cd FFmpeg-${pkgver}
   patch --strip=1 --input=${srcdir}/ffmpeg.patch
+  # Silvita: HLS EXT-X-DEFINE variable substitution (Silo uses it for long
+  # transcode playlists; FFmpeg 6.0 has none).
+  patch --strip=1 --input=${srcdir}/hls-ext-x-define.patch
   # Silvita: mbedTLS 3.6 refuses to verify a certificate without a hostname
   # (MBEDTLS_ERR_SSL_CERTIFICATE_VERIFICATION_WITHOUT_HOSTNAME), and FFmpeg 6.0
   # skips mbedtls_ssl_set_hostname for numeric hosts, so https://<IP> streams
