@@ -4,8 +4,7 @@
 
 <h1 align="center">Silvita</h1>
 
-<p align="center"><b>A client for <a href="https://siloserver.org">Silo</a>, for the PlayStation Vita.<br>
-Yes, the handheld from 2011. Yes, really.</b></p>
+<p align="center"><b>A client for <a href="https://siloserver.org">Silo</a>, for the PlayStation Vita.<br></b></p>
 
 > [!WARNING]
 > **This is a joke project.**
