@@ -37,8 +37,6 @@ Embarrassingly, yes:
 | Transcoded playback (HEVC + Opus to H.264 + AAC) | One PS Vita | Works, at 480p |
 | 720p playback | One PS Vita | Dropped frames, about as smooth as belgian pavement |
 
-"One PS Vita" and emulation is the entire test fleet. Your Vita may disagree.
-
 ## Install
 
 1. Have a Vita with HENkaku/Enso and VitaShell.
