@@ -1,0 +1,35 @@
+Silvita, a client for Silo
+Copyright (C) 2026 Silvita contributors
+Licensed under the GNU General Public License v3.0 or later (see LICENSE).
+
+Silvita is not affiliated with or endorsed by Silo Media L.L.C. "Silo" is a
+trademark of Silo Media L.L.C. and is used here only to describe what this
+client connects to.
+
+This product includes software from the following projects:
+
+Switchfin (https://github.com/dragonflylee/switchfin)
+  Copyright dragonflylee and contributors. Apache License 2.0.
+  Used: Vita package recipes in scripts/vita/ (mbedtls, curl, ffmpeg, mpv,
+  including the FFmpeg-vita and mpv GXM patches), and app files marked
+  "Derived from Switchfin" in their headers. Several of those files were
+  written by xfangfang for wiliwili (https://github.com/xfangfang/wiliwili).
+
+borealis (https://github.com/dragonflylee/borealis, fork of
+  https://github.com/natinusala/borealis)
+  Copyright borealis contributors. Apache License 2.0. Git submodule.
+
+lunasvg (https://github.com/sammycage/lunasvg)
+  Copyright Samuel Ugochukwu. MIT License. Git submodule.
+
+nlohmann/json, fmt, nanovg, yoga, tinyxml2 (bundled inside borealis)
+  MIT / zlib licenses, see library/borealis.
+
+mpv (https://mpv.io), GPL-2.0-or-later build. FFmpeg (https://ffmpeg.org),
+  LGPL-3.0 build (--enable-version3). Mbed TLS, Apache-2.0. libcurl, curl
+  license. libwebp, BSD-3-Clause. Linked statically into the VPK.
+
+Noto Sans (https://fonts.google.com/noto), SIL Open Font License 1.1.
+Material Icons, Apache License 2.0 (from borealis resources).
+
+Apache License 2.0 text: https://www.apache.org/licenses/LICENSE-2.0

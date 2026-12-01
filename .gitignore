@@ -1,0 +1,7 @@
+build*/
+/refs
+scripts/vita/*/pkg/
+scripts/vita/*/src/
+scripts/vita/*/*.tar.*
+scripts/vita/*/*/
+!scripts/vita/*/*.patch
