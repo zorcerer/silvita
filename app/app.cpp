@@ -149,6 +149,9 @@ void App::init() {
     info.deviceName = deviceProfile.model;
     info.devicePlatform = "psvita";
     apiClient = std::make_unique<silo::Client>(*http, *store, info);
+    apiClient->logger = [](const std::string& line) { brls::Logger::info("api {}", line); };
+    brls::Logger::info("device {} firmware {} pstv={}", deviceProfile.model, deviceProfile.osVersion, deviceProfile.pstv);
+    brls::Logger::info("CA bundle {}", caFile);
 
     api = std::make_unique<ThreadPool>(2);
     images = std::make_unique<ThreadPool>(2);

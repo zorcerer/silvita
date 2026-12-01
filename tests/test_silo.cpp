@@ -11,6 +11,7 @@
 
 #include "silo/client.hpp"
 #include "silo/playback.hpp"
+#include "util/redact.hpp"
 
 using namespace silo;
 using json = nlohmann::json;
@@ -479,7 +480,17 @@ static void testModels() {
     CHECK(w.versions.size() == 1 && w.versions[0].bitrateKbps == 4000 && w.versions[0].audioTracks[0].index == 0);
 }
 
+static void testRedact() {
+    using applog::redact;
+    CHECK(redact("https://x/api/v2/stream/abc?st=eyJ.a.b&seek=10") == "https://x/api/v2/stream/abc?st=REDACTED&seek=10");
+    CHECK(redact("segment/seg_00001.ts?st=abc") == "segment/seg_00001.ts?st=REDACTED");
+    CHECK(redact("Opening 'https://h/x?a=1&token=zz' failed") == "Opening 'https://h/x?a=1&token=REDACTED' failed");
+    CHECK(redact("Authorization: Bearer abc.def") == "Authorization: Bearer REDACTED");
+    CHECK(redact("first=1&last=2") == "first=1&last=2");  // 'st=' inside another key is kept
+}
+
 int main() {
+    testRedact();
     testNormalize();
     testLoginStoresTokensNotPassword();
     testNotSilo();

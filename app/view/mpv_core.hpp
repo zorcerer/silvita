@@ -78,6 +78,8 @@ public:
     /// Path of the CA bundle FFmpeg's TLS uses for https streams.
     static inline std::string CA_FILE;
     static inline std::string CONFIG_DIR;
+    /// mpv log level v instead of info.
+    static inline bool VERBOSE = false;
 
 private:
     static void onWakeup(void* self);

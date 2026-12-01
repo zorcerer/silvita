@@ -215,6 +215,8 @@ json Client::call(const std::string& method, const std::string& path, const json
             throw SiloError(ErrorKind::SessionExpired, "session expired", 401, problemTypeOf(json::parse(r.body, nullptr, false)));
         }
     }
+    if (logger) logger(method + " " + path.substr(0, path.find('?')) + " -> " +
+                       (r.netError != NetError::None ? "network error: " + r.errorText : std::to_string(r.status)));
     if (r.netError != NetError::None || r.status < 200 || r.status >= 300) throwFor(r);
     if (r.status == 204 || r.body.empty()) return json::object();
     json j = json::parse(r.body, nullptr, false);

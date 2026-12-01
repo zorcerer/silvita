@@ -70,6 +70,10 @@ public:
     std::string resolve(const std::string& ref) const;
 
     SessionStore& session() { return store; }
+
+    /// Optional sink for one line per API call (method, path without query,
+    /// status). Never receives headers or bodies.
+    std::function<void(const std::string&)> logger;
     const ClientInfo& clientInfo() const { return info; }
 
     enum class Auth { None, Account, Profile };

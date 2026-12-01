@@ -6,6 +6,8 @@
 
 #include <clocale>
 
+#include "util/log.hpp"
+
 #ifdef BOREALIS_USE_GXM
 #include <borealis/extern/nanovg/nanovg_gxm.h>
 #include <borealis/platforms/psv/psv_video.hpp>
@@ -83,7 +85,7 @@ void MPVCore::init() {
         mpv_set_option_string(mpv, "stream-lavf-o", tls.c_str());
         mpv_set_option_string(mpv, "demuxer-lavf-o", tls.c_str());
     }
-    mpv_request_log_messages(mpv, "warn");
+    mpv_request_log_messages(mpv, VERBOSE ? "v" : "info");
 
     if (mpv_initialize(mpv) < 0) {
         mpv_terminate_destroy(mpv);
@@ -173,6 +175,7 @@ void MPVCore::clean() {
 
 void MPVCore::load(const std::string& url, const std::string& options) {
     errorText.clear();
+    brls::Logger::info("mpv load {} {}", applog::redact(url), options);
     playbackTime = 0;
     mediaDuration = 0;
     lastWholeSecond = -1;
@@ -229,11 +232,17 @@ void MPVCore::eventLoop() {
             auto* log = static_cast<mpv_event_log_message*>(event->data);
             std::string text = log->text;
             while (!text.empty() && text.back() == '\n') text.pop_back();
+            text = applog::redact(text);
             if (log->log_level <= MPV_LOG_LEVEL_ERROR) {
                 brls::Logger::error("mpv {}: {}", log->prefix, text);
                 errorText = text;
-            } else {
+            } else if (log->log_level <= MPV_LOG_LEVEL_WARN) {
                 brls::Logger::warning("mpv {}: {}", log->prefix, text);
+                if (errorText.empty()) errorText = text;
+            } else if (log->log_level <= MPV_LOG_LEVEL_INFO) {
+                brls::Logger::info("mpv {}: {}", log->prefix, text);
+            } else {
+                brls::Logger::debug("mpv {}: {}", log->prefix, text);
             }
             break;
         }
@@ -241,8 +250,25 @@ void MPVCore::eventLoop() {
             events.fire(MpvEvent::FileStarted);
             events.fire(MpvEvent::LoadingStart);
             break;
-        case MPV_EVENT_FILE_LOADED: events.fire(MpvEvent::FileLoaded); break;
-        case MPV_EVENT_PLAYBACK_RESTART:
+        case MPV_EVENT_FILE_LOADED: {
+            char* fmt = mpv_get_property_string(mpv, "file-format");
+            char* vcodec = mpv_get_property_string(mpv, "video-codec");
+            char* acodec = mpv_get_property_string(mpv, "audio-codec-name");
+            brls::Logger::info("mpv file loaded: format={} video={} audio={}", fmt ? fmt : "?",
+                vcodec ? vcodec : "?", acodec ? acodec : "?");
+            mpv_free(fmt);
+            mpv_free(vcodec);
+            mpv_free(acodec);
+            events.fire(MpvEvent::FileLoaded);
+            break;
+        }
+        case MPV_EVENT_PLAYBACK_RESTART: {
+            char* hw = mpv_get_property_string(mpv, "hwdec-current");
+            char* dec = mpv_get_property_string(mpv, "video-codec");
+            brls::Logger::info("mpv playback started: hwdec={} decoder={}", hw ? hw : "no", dec ? dec : "?");
+            mpv_free(hw);
+            mpv_free(dec);
+        }
             stopped = false;
             events.fire(MpvEvent::PlaybackRestart);
             events.fire(paused ? MpvEvent::Paused : MpvEvent::Resumed);
@@ -250,6 +276,8 @@ void MPVCore::eventLoop() {
         case MPV_EVENT_END_FILE: {
             stopped = true;
             auto* end = static_cast<mpv_event_end_file*>(event->data);
+            brls::Logger::info("mpv end file: reason={} error={}", (int)end->reason,
+                end->error < 0 ? mpv_error_string(end->error) : "none");
             if (end->reason == MPV_END_FILE_REASON_ERROR) {
                 if (errorText.empty()) errorText = mpv_error_string(end->error);
                 events.fire(MpvEvent::FileError);

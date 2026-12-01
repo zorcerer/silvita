@@ -4,8 +4,10 @@
 #include <borealis/core/cache_helper.hpp>
 
 #include <clocale>
+#include <sys/stat.h>
 
 #include "app.hpp"
+#include "util/log.hpp"
 #include "view/mpv_core.hpp"
 #include "view/recycling_grid.hpp"
 
@@ -21,8 +23,21 @@ unsigned int _pthread_stack_default_user = 2 * 1024 * 1024;
 
 int main(int argc, char* argv[]) {
     std::setlocale(LC_ALL, "C.UTF-8");
+    bool debug = false;
     for (int i = 1; i < argc; ++i)
-        if (std::string(argv[i]) == "-d") brls::Logger::setLogLevel(brls::LogLevel::LOG_DEBUG);
+        if (std::string(argv[i]) == "-d") debug = true;
+#ifdef __PSV__
+    const std::string dataDir = "ux0:data/Silvita";
+#else
+    const char* home = getenv("HOME");
+    const std::string dataDir = std::string(home ? home : ".") + "/.config/Silvita";
+#endif
+    // A file named "debug" in the data folder turns on verbose logs (mpv -v).
+    struct stat st;
+    if (stat((dataDir + "/debug").c_str(), &st) == 0) debug = true;
+    applog::openFile(dataDir, debug);
+    brls::Logger::info("Silvita {} starting", APP_VERSION);
+    MPVCore::VERBOSE = debug;
 
     brls::FontLoader::USER_FONT_PATH = BRLS_ASSET("font/NotoSans-Regular.ttf");
     brls::FontLoader::USER_ICON_PATH = BRLS_ASSET("font/keymap_ps.ttf");

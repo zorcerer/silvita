@@ -269,6 +269,12 @@ void PlayerActivity::loadPlan(const silo::Plan& plan, double playerStart) {
     // keeps the session for 90 s after a plan, playback-protocol-v3.md 2.5).
     if (firstFrameWatchdog) brls::cancelDelay(firstFrameWatchdog);
     auto alive = this->alive;
+    // After 12 s, say what mpv last reported, so a stall can be described.
+    brls::delay(12000, [this, alive, planId = plan.planId] {
+        if (!*alive || firstFrameReported || replanning || exiting || state->plan.planId != planId) return;
+        std::string err = MPVCore::instance().lastError();
+        setStatus("Still loading..." + (err.empty() ? std::string() : "\n" + err), true);
+    });
     firstFrameWatchdog = brls::delay(45000, [this, alive] {
         if (!*alive) return;
         firstFrameWatchdog = 0;
