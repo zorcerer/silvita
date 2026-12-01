@@ -1,80 +1,75 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Generates Silvita's icon and LiveArea images (own artwork, not Silo's logo).
+# Generates Silvita's Vita icon and LiveArea images from the Orbit mark
+# (design/logo/4-orbit-refined.svg; own artwork, not Silo's logo).
 # Output: 8-bit palette PNGs at the sizes the Vita expects; icon0 has no alpha
-# (docs/PLATFORM_NOTES.md "Toolchain and packaging").
-#   python3 tools/make_livearea.py <font.ttf> <out_dir>
+# (docs/PLATFORM_NOTES.md "Toolchain and packaging"). Needs Pillow and resvg-py.
+#   python3 tools/make_livearea.py <logo.svg> <font.ttf> <sce_sys_dir> <in_app_icon.png>
+import io
 import sys
 
+import resvg_py
 from PIL import Image, ImageDraw, ImageFont
 
-font_path, out = sys.argv[1], sys.argv[2]
-BG_TOP = (24, 28, 38)
-BG_BOTTOM = (44, 52, 70)
-SILVER = (214, 220, 230)
-ACCENT = (110, 190, 255)
+svg_path, font_path, out, app_icon = sys.argv[1:5]
+SVG = open(svg_path).read()
+BG_RECT = '<rect width="512" height="512" fill="url(#bg)"/>'
+TOP, BOTTOM = (14, 18, 40), (34, 46, 96)
+WHITE, CYAN = (238, 242, 250), (150, 200, 245)
+
+
+def mark(size, with_background):
+    text = SVG if with_background else SVG.replace(BG_RECT, "")
+    png = resvg_py.svg_to_bytes(svg_string=text, width=size, height=size)
+    return Image.open(io.BytesIO(bytes(png))).convert("RGBA")
 
 
 def gradient(w, h):
-    w, h = w * SS, h * SS
     img = Image.new("RGB", (w, h))
     d = ImageDraw.Draw(img)
     for y in range(h):
         t = y / max(1, h - 1)
-        c = tuple(int(BG_TOP[i] + (BG_BOTTOM[i] - BG_TOP[i]) * t) for i in range(3))
-        d.line([(0, y), (w, y)], fill=c)
+        d.line([(0, y), (w, y)], fill=tuple(int(TOP[i] + (BOTTOM[i] - TOP[i]) * t) for i in range(3)))
     return img
 
 
-def mark(d, cx, cy, r):
-    """A silver ring with a play triangle: a media player, nothing more."""
-    cx, cy, r = cx * SS, cy * SS, r * SS
-    d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=SILVER, width=max(2, r // 7))
-    s = r * 0.55
-    d.polygon([(cx - s * 0.45, cy - s * 0.75), (cx - s * 0.45, cy + s * 0.75), (cx + s * 0.85, cy)], fill=ACCENT)
+def font(size):
+    return ImageFont.truetype(font_path, size)
 
 
-SS = 4  # draw at 4x, downscale for smooth edges
-
-
-def save(img, path):
-    img = img.resize((img.width // SS, img.height // SS), Image.LANCZOS)
+def save_indexed(img, path):
     img.convert("RGB").quantize(colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(
         path, optimize=True)
 
 
-def text(d, xy, s, size, fill, anchor="la"):
-    d.text((xy[0] * SS, xy[1] * SS), s, font=ImageFont.truetype(font_path, size * SS), fill=fill, anchor=anchor)
+def paste(base, img, xy):
+    base.paste(img, xy, img)
 
 
-# icon0.png 128x128
-img = gradient(128, 128)
-mark(ImageDraw.Draw(img), 64, 64, 44)
-save(img, f"{out}/icon0.png")
+# icon0.png 128x128, no alpha: the mark on its own background (the system
+# draws it inside the round bubble).
+save_indexed(mark(128, True), f"{out}/icon0.png")
 
-# pic0.png 960x544 (shown behind the LiveArea and in the app list preview)
+# pic0.png 960x544: preview behind the LiveArea and in the app list.
 img = gradient(960, 544)
+paste(img, mark(280, False), (340, 70))
 d = ImageDraw.Draw(img)
-mark(d, 480, 230, 110)
-text(d, (480, 400), "Silvita", 56, SILVER, "mm")
-text(d, (480, 450), "a client for Silo", 26, (160, 170, 185), "mm")
-save(img, f"{out}/pic0.png")
+d.text((480, 410), "Silvita", font=font(64), fill=WHITE, anchor="mm")
+d.text((480, 468), "a client for Silo", font=font(28), fill=CYAN, anchor="mm")
+save_indexed(img, f"{out}/pic0.png")
 
-# bg.png 840x500 (LiveArea background)
+# bg.png 840x500: LiveArea background, mark at the right.
 img = gradient(840, 500)
-d = ImageDraw.Draw(img)
-mark(d, 700, 360, 90)
-save(img, f"{out}/bg.png")
+paste(img, mark(300, False), (500, 170))
+save_indexed(img, f"{out}/bg.png")
 
-# startup.png 280x158 (the "Start" gate)
+# startup.png 280x158: the start gate (mark + wordmark).
 img = gradient(280, 158)
+paste(img, mark(116, False), (14, 21))
 d = ImageDraw.Draw(img)
-mark(d, 60, 79, 38)
-text(d, (115, 62), "Silvita", 34, SILVER, "lm")
-text(d, (117, 98), "a client for Silo", 15, (160, 170, 185), "lm")
-save(img, f"{out}/startup.png")
+d.text((138, 62), "Silvita", font=font(36), fill=WHITE, anchor="lm")
+d.text((140, 100), "a client for Silo", font=font(15), fill=CYAN, anchor="lm")
+save_indexed(img, f"{out}/startup.png")
 
-# In-app icon (borealis uses icon/icon.png)
-img = gradient(128, 128)
-mark(ImageDraw.Draw(img), 64, 64, 44)
-img.resize((128, 128), Image.LANCZOS).save(f"{out}/icon.png")
+# In-app icon (borealis icon/icon.png), RGBA.
+mark(128, True).save(app_icon)
