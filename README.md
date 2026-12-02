@@ -25,18 +25,6 @@ have real clients to build.
 
 It talks only to Silo's native `/api/v2` API. No Jellyfin compatibility layer.
 
-## Does it actually work?
-
-Embarrassingly, yes:
-
-| What | Where it was tried | Result |
-| --- | --- | --- |
-| Install, LiveArea, icon | One PS Vita | Works |
-| HTTPS sign-in | One PS Vita, one real Silo server | Works |
-| Browsing, posters, detail pages | One PS Vita and Vita3K | Works |
-| Transcoded playback (HEVC + Opus to H.264 + AAC) | One PS Vita | Works, at 480p |
-| 720p playback | One PS Vita | Dropped frames, about as smooth as belgian pavement |
-
 ## Install
 
 1. Have a Vita with HENkaku/Enso and VitaShell.
